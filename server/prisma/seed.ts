@@ -369,6 +369,7 @@ async function seedPricing() {
     ],
     rateTtlMinutes: 7 * 24 * 60,
   });
+
   // Use fixed demo exchange rates so every seed run produces the same results. A production system
   // should fetch current rates from an approved exchange-rate provider.
   await storeExchangeRates({
@@ -536,6 +537,7 @@ async function main() {
     const desiredVariantBySku = new Map<string, (typeof product.variants)[number]>(
       product.variants.map((variant) => [variant.sku, variant] as const),
     );
+
     // Variant IDs must exist before their ordered image links can be configured.
     await configureProductVariantImages(savedProduct.id, {
       variants: configuredProduct.variants.map((variant) => ({

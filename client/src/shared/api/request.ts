@@ -82,6 +82,7 @@ export async function request<T>(
 
     // Keep the timeout active while reading the body, rather than stopping it after the response headers arrive.
     const text = await response.text();
+
     let body: unknown;
     let validJson = false;
     if (text.length > 0) {

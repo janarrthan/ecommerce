@@ -62,6 +62,7 @@ export function convertMinorAmount(
   const parsedRate = parsePositiveDecimal(rate);
   const numerator = BigInt(amountMinor) * parsedRate.numerator * tenToThe(quoteMinorUnitDigits);
   const denominator = tenToThe(baseMinorUnitDigits) * parsedRate.denominator;
+
   // All amounts are nonnegative, so adding half the denominator implements half-up rounding.
   const converted = (numerator + denominator / 2n) / denominator;
 

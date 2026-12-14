@@ -1,3 +1,3 @@
 export { CartPage } from "./pages/CartPage";
-export { SetCartQuantity } from "./components/SetCartQuantity";
+export { AddToCart } from "./components/AddToCart";
 export type { CartAccess } from "./cart.schemas";

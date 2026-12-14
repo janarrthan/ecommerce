@@ -58,6 +58,7 @@ export function LoginForm() {
 
     if (!result.valid) {
       setErrors(result.errors);
+
       // Move keyboard and screen-reader focus to the first field that needs fixing.
       (result.firstInvalidField === "email" ? email : password).current?.focus();
       return;

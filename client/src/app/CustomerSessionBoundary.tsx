@@ -5,6 +5,7 @@ import { CustomerQueryClientFactory } from "./customer-query-client";
 
 function CustomerQueries({ children }: { children: ReactNode }) {
   const createClient = useContext(CustomerQueryClientFactory);
+
   // useState calls createClient once for this mounted instance, so each new generation receives a new cache.
   const [client] = useState(createClient);
 

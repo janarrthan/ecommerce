@@ -4,6 +4,8 @@ import { HttpError } from "../../shared/errors/http-error.js";
 import { resolveVariantPrice } from "../pricing/pricing.logic.js";
 import { loadPricingContext } from "../pricing/pricing.service.js";
 import { CART_ITEM_AVAILABILITIES, MAX_CART_DISTINCT_ITEMS } from "./cart.constants.js";
+import { CART_ERROR_CODES } from "./cart.errors.js";
+import { cartPreconditionHolds, type CartPrecondition } from "./cart-version.logic.js";
 import { calculateCartLineTotal, calculateCartTotals, getCartItemAvailability } from "./cart.logic.js";
 import { cartItemQuantityInputSchema } from "./cart.validation.js";
 
@@ -15,6 +17,7 @@ const cartImageSelect = {
 
 const cartSelect = {
   id: true,
+  version: true,
   createdAt: true,
   updatedAt: true,
   items: {
@@ -80,6 +83,26 @@ async function requireCartUser(tx: CartTransaction, userId: string) {
 
 function getPrismaErrorCode(error: unknown) {
   return typeof error === "object" && error !== null && "code" in error ? error.code : undefined;
+}
+
+/** A write with no `If-Match` header skips the version check, so older clients keep working. */
+const NO_PRECONDITION: CartPrecondition = { kind: "none" };
+
+/**
+ * Stops a write that was based on an older cart, such as `If-Match: "6"` when the cart is now at version 7.
+ *
+ * @remarks This runs inside the write's Serializable transaction. If two writes both pass with version 6, PostgreSQL
+ * rejects one of them, the retry reads version 7, and that write then fails here with 412.
+ */
+function requireCartVersion(precondition: CartPrecondition, currentVersion: number) {
+  if (!cartPreconditionHolds(precondition, currentVersion)) {
+    throw new HttpError(
+      412,
+      "Your cart changed since it was last loaded. Reload it and try again.",
+      undefined,
+      CART_ERROR_CODES.VERSION_CONFLICT,
+    );
+  }
 }
 
 async function executeSerializableCartWrite<T>(operation: (tx: CartTransaction) => Promise<T>) {
@@ -163,6 +186,8 @@ async function buildCartResponse(tx: CartTransaction, userId: string, requestedC
 
   return {
     id: cart?.id ?? null,
+    // A customer without a cart row is at version 0, so `If-Match: "0"` can safely create the first item.
+    version: cart?.version ?? 0,
     currency: pricingContext.requestedCurrency.code,
     minorUnitDigits: pricingContext.requestedCurrency.minorUnitDigits,
     ...totals,
@@ -189,6 +214,7 @@ export async function setCartItemQuantity(
   variantId: string,
   rawInput: unknown,
   requestedCurrency?: string,
+  precondition: CartPrecondition = NO_PRECONDITION,
 ) {
   const input = cartItemQuantityInputSchema.parse(rawInput);
 
@@ -208,6 +234,11 @@ export async function setCartItemQuantity(
       throw new HttpError(404, "Variant not found.");
     }
 
+    let cart = await tx.cart.findUnique({ where: { userId }, select: { id: true, version: true } });
+
+    // Checked before stock: a quantity worked out from an old cart, such as "saved + 2", means nothing to judge.
+    requireCartVersion(precondition, cart?.version ?? 0);
+
     if (!variant.product.isActive || !variant.isActive) {
       throw new HttpError(409, "This variant is not available for purchase.");
     }
@@ -218,8 +249,7 @@ export async function setCartItemQuantity(
       });
     }
 
-    let cart = await tx.cart.findUnique({ where: { userId }, select: { id: true } });
-    cart ??= await tx.cart.create({ data: { userId }, select: { id: true } });
+    cart ??= await tx.cart.create({ data: { userId }, select: { id: true, version: true } });
 
     const existingItem = await tx.cartItem.findUnique({
       where: { cartId_variantId: { cartId: cart.id, variantId } },
@@ -237,14 +267,16 @@ export async function setCartItemQuantity(
         data: { cartId: cart.id, variantId, quantity: input.quantity },
       });
 
-      await tx.cart.update({ where: { id: cart.id }, data: { updatedAt: new Date() } });
+      await tx.cart.update({ where: { id: cart.id }, data: { version: { increment: 1 } } });
     } else if (existingItem.quantity !== input.quantity) {
       await tx.cartItem.update({
         where: { id: existingItem.id },
         data: { quantity: input.quantity },
       });
-      await tx.cart.update({ where: { id: cart.id }, data: { updatedAt: new Date() } });
+      await tx.cart.update({ where: { id: cart.id }, data: { version: { increment: 1 } } });
     }
+
+    // Sending 3 when the cart already holds 3 runs neither branch, so the version stays the same.
 
     return {
       cart: await buildCartResponse(tx, userId, requestedCurrency),
@@ -253,16 +285,24 @@ export async function setCartItemQuantity(
   });
 }
 
-export async function removeCartItem(userId: string, variantId: string, requestedCurrency?: string) {
+export async function removeCartItem(
+  userId: string,
+  variantId: string,
+  requestedCurrency?: string,
+  precondition: CartPrecondition = NO_PRECONDITION,
+) {
   return executeSerializableCartWrite(async (tx) => {
     await requireCartUser(tx, userId);
 
-    const cart = await tx.cart.findUnique({ where: { userId }, select: { id: true } });
+    const cart = await tx.cart.findUnique({ where: { userId }, select: { id: true, version: true } });
+    requireCartVersion(precondition, cart?.version ?? 0);
 
     if (cart) {
       const deleted = await tx.cartItem.deleteMany({ where: { cartId: cart.id, variantId } });
+
+      // Removing an item that is already gone changes nothing, so the version stays the same.
       if (deleted.count > 0) {
-        await tx.cart.update({ where: { id: cart.id }, data: { updatedAt: new Date() } });
+        await tx.cart.update({ where: { id: cart.id }, data: { version: { increment: 1 } } });
       }
     }
 

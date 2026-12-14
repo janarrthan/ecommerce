@@ -15,6 +15,7 @@ import styles from "../catalog.module.css";
  */
 function filterParams(fields: FormData, currency: string, currentCategory: string): URLSearchParams {
   const next = new URLSearchParams({ currency });
+
   // A disabled field is left out of the form data. While the category list is loading or has failed, keep the
   // category from the URL, so searching inside Apparel does not silently drop Apparel.
   const category = fields.has("category") ? fields.get("category") : currentCategory;
@@ -43,17 +44,22 @@ export function ProductListPage({ currency }: { currency: string }) {
   const query = useProducts(currency, search, category);
   const categoryQuery = useCategories();
   const categories = categoryQuery.data?.categories ?? [];
+
   // Based on data, not on success: a failed background refresh keeps the last list, so the field stays usable.
   const categoriesReady = categoryQuery.data !== undefined;
+
   const products = query.data?.pages.flatMap((page) => page.products) ?? [];
   const gridRef = useRef<HTMLUListElement>(null);
+
   // Remembers where "Load more" added products, so focus can move there once they render.
   const pendingFocus = useRef<{ listKey: string; index: number } | null>(null);
+
   const listKey = `${currency}:${search}:${category}`;
 
   // A shared link may name a category with no active product, such as an old bookmark. Keep it selectable so the
   // form matches the URL. While the list loads, this option also shows the URL's category in the disabled field.
   const unlistedCategory = category !== "" && !categories.some((entry) => entry.slug === category);
+
   // A background refresh shows "Updating products". Loading the next page has its own label on the button.
   const refreshing = query.isFetching && !query.isFetchingNextPage;
   const loadMoreLabel = query.isFetchingNextPage ? "Loading more products…" : "Load more products";
@@ -83,6 +89,7 @@ export function ProductListPage({ currency }: { currency: string }) {
   function handleLoadMore() {
     // A second click while loading would cancel the running request and start it again.
     if (query.isFetchingNextPage) return;
+
     pendingFocus.current = { listKey, index: products.length };
     void query.fetchNextPage();
   }

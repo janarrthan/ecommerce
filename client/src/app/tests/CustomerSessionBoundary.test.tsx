@@ -198,6 +198,7 @@ describe("customer session ownership", () => {
         status: 401,
       });
     });
+
     // The server refused before creating a session, so another tab's half-typed form must not be reset.
     expect(setItem).not.toHaveBeenCalledWith(sessionEventKey, expect.any(String));
 

@@ -15,6 +15,7 @@ export function formatMoney(amountMinor: number, currency: string, minorUnitDigi
     minimumFractionDigits: minorUnitDigits,
     maximumFractionDigits: minorUnitDigits,
   });
+
   // Keep a large cart subtotal exact: converting 9007199254740991 minor units to a floating-point decimal loses cents.
   const amount = BigInt(amountMinor);
   const scale = 10n ** BigInt(minorUnitDigits);

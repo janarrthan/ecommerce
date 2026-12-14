@@ -73,6 +73,7 @@ export function QuantityForm({
 
   function handleDraftChange(event: ChangeEvent<HTMLInputElement>) {
     setDraft(event.target.value);
+
     // A new draft makes the previous "Cart quantity saved." or failure message out of date.
     setValidation("");
     mutation.reset();

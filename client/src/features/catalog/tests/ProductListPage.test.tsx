@@ -165,6 +165,7 @@ describe("product list pages", () => {
     const newProduct = await screen.findByRole("link", { name: /Desk Organizer Set/ });
     await waitFor(() => expect(newProduct).toHaveFocus());
     expect(screen.getByRole("heading", { name: "Everyday Cotton Hoodie" })).toBeInTheDocument();
+
     // The second page was the last one, so the button is gone.
     expect(screen.queryByRole("button", { name: /more products/ })).not.toBeInTheDocument();
 

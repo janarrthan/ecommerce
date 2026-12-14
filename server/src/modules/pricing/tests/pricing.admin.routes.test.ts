@@ -14,6 +14,7 @@ const currencyCodes = ["USD", "EUR", "LKR"];
 async function cleanup() {
   await prisma.user.deleteMany({ where: { email } });
   await prisma.role.deleteMany({ where: { code: roleCode } });
+
   // These records are shared pricing fixtures for this file. Removing them in beforeEach isolates
   // every test, and removing them in afterAll leaves no fixtures behind after the final test.
   await prisma.exchangeRate.deleteMany({

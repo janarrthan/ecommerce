@@ -1,7 +1,7 @@
 import { Link, useLocation } from "react-router";
 import { loginPath, SessionCheck, useSession } from "../features/auth";
 import { ProductDetailPage, ProductListPage, type Variant } from "../features/catalog";
-import { CartPage, SetCartQuantity, type CartAccess } from "../features/cart";
+import { AddToCart, CartPage, type CartAccess } from "../features/cart";
 import { useStorefrontCurrency } from "./storefront-currency";
 
 /** Turns auth's session into the access the cart feature needs, or null when nobody is signed in. */
@@ -16,18 +16,18 @@ function useCartAccess(): CartAccess | null {
     : null;
 }
 
-type CartQuantityProps = { variant: Variant; currency: string; refreshing: boolean };
+type CartActionProps = { variant: Variant; currency: string; refreshing: boolean };
 
-/** The product page's cart control for a signed-in customer, or a sign-in link that returns to this product. */
-function CartQuantity({ variant, currency, refreshing }: CartQuantityProps) {
+/** The product page's "Add to cart" for a signed-in customer, or a sign-in link that returns to this product. */
+function CartAction({ variant, currency, refreshing }: CartActionProps) {
   const access = useCartAccess();
   const { busy } = useSession();
   const location = useLocation();
 
-  if (!access) return <Link to={loginPath(location.pathname + location.search)}>Sign in to set cart quantity</Link>;
+  if (!access) return <Link to={loginPath(location.pathname + location.search)}>Sign in to add to cart</Link>;
 
   return (
-    <SetCartQuantity
+    <AddToCart
       key={variant.id}
       access={access}
       currency={currency}
@@ -64,7 +64,7 @@ export function ProductDetailRoute() {
       currency={currency}
       renderCartAction={(variant, refreshing) => (
         <SessionCheck>
-          <CartQuantity variant={variant} currency={currency} refreshing={refreshing} />
+          <CartAction variant={variant} currency={currency} refreshing={refreshing} />
         </SessionCheck>
       )}
     />

@@ -18,6 +18,8 @@ const price = z.object({
 export const cartSchema = z
   .object({
     id: z.string().nullable(),
+    // Required: without it, "Add to cart" cannot prove which cart it added to. Deploy the server before this client.
+    version: z.number().int().nonnegative(),
     currency: z.string().regex(/^[A-Z]{3}$/),
     minorUnitDigits: z.number().int().min(0).max(4),
     itemCount: amount,

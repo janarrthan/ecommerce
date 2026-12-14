@@ -13,8 +13,8 @@ planned. Checkout, orders, payments, and promotion administration are not yet av
   and product and variant images.
 - **Pricing:** explicit prices in multiple currencies or conversion from the base currency using cached exchange rates.
   Prices use integer minor units, and missing or stale rates produce explicit errors.
-- **Cart:** authenticated, persistent carts with server-resolved prices, stock and availability checks, and idempotent
-  quantity updates and removal.
+- **Cart:** authenticated, persistent carts with server-resolved prices, stock and availability checks, idempotent
+  quantity updates and removal, and optimistic concurrency through a cart version, `ETag`, and `If-Match`.
 - **Administration:** permission-protected APIs for product options and variants, image assignments, pricing settings,
   and exchange-rate ingestion.
 - **Security:** server-side sessions, database-backed roles and permissions, CSRF checks for authenticated mutations,
@@ -114,6 +114,12 @@ build or edit it.
 
 Cart quantities are absolute: sending the same `PUT` again sets the same quantity rather than adding it twice. The
 server calculates prices and totals; clients do not supply authoritative prices.
+
+Every cart response includes a `version`, also sent as the `ETag` header, such as `"7"`. The version goes up by one
+each time the items change. A cart write may send `If-Match: "7"`; if the cart is no longer at version 7, the server
+returns `412` with the code `cart.version_conflict` and changes nothing. This lets a client add to a quantity it read
+without overwriting a change made in another tab. Writes without `If-Match` are not checked. Cart responses are sent
+with `Cache-Control: no-store`.
 
 ## Verification
 
