@@ -76,6 +76,7 @@ describe("HTTP response boundary", () => {
 
     for (const response of [malformedJson, wrongFieldType]) {
       stubFetch(response);
+
       // toEqual compares the whole error, so the test fails if the message ever includes the received value.
       await expect(request("/api/example", z.object({ stock: z.number() }))).rejects.toEqual(new ResponseFormatError());
     }
@@ -87,6 +88,7 @@ describe("HTTP response boundary", () => {
     const controller = new AbortController();
 
     const pending = request("/api/example", z.unknown(), { signal: controller.signal });
+
     // Attach the assertion before aborting, so the rejection is never left unhandled.
     const assertion = expect(pending).rejects.toMatchObject({ name: "AbortError" });
     controller.abort();

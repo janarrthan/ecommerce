@@ -21,6 +21,7 @@ describe("rendering error boundary", () => {
   it("shows page recovery, reports only the category, and resets when the path changes", () => {
     // React logs caught rendering errors to the console; silence that expected output for this test.
     vi.spyOn(console, "error").mockImplementation(() => undefined);
+
     const reports: ErrorReport[] = [];
     restore = setTelemetrySink({ error: (report) => reports.push(report), vital: () => undefined });
 

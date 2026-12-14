@@ -201,6 +201,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       // Keep a signed-out customer's login form mounted during a rejected attempt so its error remains visible.
       // Replacing an authenticated session still retires that customer's work before sending new credentials.
       if (runtime.current.user) expire();
+
       let serverMayHaveChanged = true;
 
       try {

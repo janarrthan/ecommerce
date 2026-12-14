@@ -16,6 +16,9 @@ export function installMockApi(
   let quantity = 0;
   let cartVariant = "large-blue";
 
+  // Goes up when the quantity changes, like the server's cart version.
+  let version = 0;
+
   const json = (body: unknown, status = 200) => Response.json(body, { status });
 
   const fetch = vi.fn(async (input: RequestInfo | URL, init: RequestInit = {}) => {
@@ -72,12 +75,21 @@ export function installMockApi(
       if (!sessionUser) return json({ error: {} }, 401);
 
       if (init.method === "PUT" || init.method === "DELETE") {
-        if (new Headers(init.headers).get("x-csrf-token") !== "test-token") return json({ error: {} }, 403);
+        const headers = new Headers(init.headers);
+        if (headers.get("x-csrf-token") !== "test-token") return json({ error: {} }, 403);
+
+        const ifMatch = headers.get("If-Match");
+        if (ifMatch !== null && ifMatch !== `"${version}"`) {
+          return json({ error: { code: "cart.version_conflict", message: "Your cart changed." } }, 412);
+        }
+
+        const nextQuantity = init.method === "DELETE" ? 0 : JSON.parse(String(init.body)).quantity;
+        if (nextQuantity !== quantity) version += 1;
         cartVariant = decodeURIComponent(url.pathname.split("/").at(-1)!);
-        quantity = init.method === "DELETE" ? 0 : JSON.parse(String(init.body)).quantity;
+        quantity = nextQuantity;
       }
 
-      return json(cartFixture(quantity, cartVariant));
+      return json(cartFixture(quantity, cartVariant, version));
     }
 
     return json({ error: { message: "Not found." } }, 404);
@@ -93,6 +105,13 @@ export function installMockApi(
 
     changeUser: (user: User | null) => {
       sessionUser = user;
+    },
+
+    /** Changes the Large / Blue quantity as another tab would, which moves the cart to a new version. */
+    changeCartElsewhere: (nextQuantity: number) => {
+      cartVariant = "large-blue";
+      quantity = nextQuantity;
+      version += 1;
     },
   };
 }

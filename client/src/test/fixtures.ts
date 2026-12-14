@@ -75,13 +75,14 @@ export const userFixture = () => ({
 });
 
 /** Builds the server's cart envelope without calculating or mocking any payment workflow. */
-export function cartFixture(quantity = 0, variantId = "large-blue") {
+export function cartFixture(quantity = 0, variantId = "large-blue", version = 0) {
   const product = productFixture();
   const variant = product.variants.find((item) => item.id === variantId)!;
 
   return {
     cart: {
       id: quantity ? "test-cart" : null,
+      version,
       currency: "USD",
       minorUnitDigits: 2,
       itemCount: quantity ? 1 : 0,

@@ -8,6 +8,7 @@ export function validateVariantImageAssignments(
 ) {
   const allowedVariantIds = new Set(productVariantIds);
   const allowedImageIds = new Set(productImageIds);
+
   // A variant may appear only once because each entry replaces its complete link list.
   const usedVariantIds = new Set<string>();
 

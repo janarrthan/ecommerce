@@ -9,6 +9,7 @@ import { encodeProductListCursor } from "../product-list-cursor.logic.js";
 
 const storefrontProductsPath = "/api/storefront/products";
 const slugPrefix = "test-paging-";
+
 // Every fixture name contains this word, so a search for it returns only this file's products.
 const searchWord = "Pagingfixture";
 
@@ -103,6 +104,7 @@ describe("product list pagination", () => {
 
     // A new product moves every older product one place down. With page numbers, d would now open page 2 again.
     await prisma.product.create({ data: productRow("new", new Date("2026-04-01T00:00:00.000Z")) });
+
     // The cursor points at d. Archiving it must not break the next page, because the cursor holds d's own values.
     await prisma.product.update({ where: { id: `${slugPrefix}d` }, data: { isActive: false } });
 
@@ -157,6 +159,7 @@ describe("product list pagination", () => {
 
   it("accepts a cursor for a product that no longer exists", async () => {
     await createFixtures();
+
     // Points between c and b, as if a deleted product "bz" had been the last one on the previous page.
     const cursor = encodeProductListCursor({ createdAt: middle, id: `${slugPrefix}bz` });
 

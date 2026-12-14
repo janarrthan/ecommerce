@@ -229,6 +229,7 @@ export async function storeExchangeRates(rawInput: unknown) {
           }
 
           const fetchedAt = new Date();
+
           // Storefront reads never contact a provider; freshness is enforced against this database expiry.
           const expiresAt = new Date(fetchedAt.getTime() + settings.rateTtlMinutes * 60_000);
 

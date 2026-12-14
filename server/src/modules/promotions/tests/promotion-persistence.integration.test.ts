@@ -17,8 +17,10 @@ async function expectDatabaseRejection(
   await expectPostgresRejection(
     prisma.$transaction(async (transaction) => {
       await transaction.$executeRawUnsafe(sql, ...parameters);
+
       // Deferred aggregate guards must also run before a test can report success.
       await transaction.$executeRawUnsafe("SET CONSTRAINTS ALL IMMEDIATE");
+
       // Roll back even if a missing guard accepts the invalid write. Otherwise that row could make the next
       // test fail for a uniqueness conflict and hide the missing check.
       throw new Error("The database accepted a write that should have been rejected.");
@@ -115,6 +117,7 @@ describe("promotion persistence integrity", () => {
       eventId,
     );
     expect(events).toEqual([{ id: eventId }]);
+
     // The shared worker reset truncates these test-owned events before the next file. Individual tests must not
     // delete append-only evidence merely to clean up; doing so would bypass the boundary being tested.
   });

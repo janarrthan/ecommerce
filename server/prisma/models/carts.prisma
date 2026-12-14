@@ -2,6 +2,8 @@ model Cart {
   id        String     @id @default(cuid())
   userId    String     @unique
   user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Goes up by one with every change to the items. A client sends it back in If-Match to prove it saw the latest cart.
+  version   Int        @default(0)
   items     CartItem[]
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt

@@ -6,8 +6,15 @@ import type { CartAccess } from "./cart.schemas";
 const customerKey = (access: CartAccess) => ["customer", access.customerId, "cart"] as const;
 const cartKey = (access: CartAccess, currency: string) => [...customerKey(access), currency] as const;
 
-/** Describes one cart write: set Large / Blue to an absolute quantity of 2, or remove Large / Blue. */
-export type CartChange = { kind: "set"; variantId: string; quantity: number } | { kind: "remove"; variantId: string };
+/**
+ * Describes one cart write: set Large / Blue to an absolute quantity of 2, or remove Large / Blue.
+ *
+ * A set with `expectedVersion` only succeeds if the cart is still at that version. "Add to cart" uses it, because the
+ * quantity it sends, such as saved 3 + 2 = 5, is only right for the cart it read.
+ */
+export type CartChange =
+  | { kind: "set"; variantId: string; quantity: number; expectedVersion?: number }
+  | { kind: "remove"; variantId: string };
 
 /** Loads a private cart and drops the browser session when the server returns 401. */
 export function useCart(access: CartAccess, currency: string) {
@@ -29,8 +36,8 @@ export function useCart(access: CartAccess, currency: string) {
 /**
  * Serializes this customer's writes in this tab and refreshes the cart even after an uncertain network outcome.
  *
- * This does not lock other tabs or devices. The UI explicitly sets an absolute quantity and never implements an
- * increase by reading a quantity and adding to it locally.
+ * This does not lock other tabs or devices. An add that reads a quantity and adds to it must send the cart version it
+ * read, so the server can refuse it with 412 if another tab changed the cart in between.
  *
  * `onChanged` runs after the server confirms a write. It is passed to `useMutation` rather than to `mutate`, because
  * TanStack Query skips callbacks given to `mutate` when the calling component has unmounted. A removed cart line
@@ -48,7 +55,10 @@ export function useCartChange(access: CartAccess, currency: string, onChanged?: 
     mutationFn: (change: CartChange) =>
       access.authenticated((token, signal) =>
         change.kind === "set"
-          ? setCartQuantity(change.variantId, change.quantity, currency, token, signal)
+          ? setCartQuantity(change.variantId, change.quantity, currency, token, {
+              signal,
+              expectedVersion: change.expectedVersion,
+            })
           : removeCartItem(change.variantId, currency, token, signal),
       ),
     onMutate: () => client.cancelQueries({ queryKey: customerKey(access) }),

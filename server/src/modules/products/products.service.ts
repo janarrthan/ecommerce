@@ -80,6 +80,7 @@ function withStorefrontPriceAndImages<
   pricingContext: Awaited<ReturnType<typeof loadPricingContext>>,
 ) {
   const { imageLinks, prices, ...variantFields } = variant;
+
   // Link positions override product-level positions for this variant's gallery.
   // No explicit links means the product's general gallery is the fallback.
   const images =

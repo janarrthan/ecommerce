@@ -19,6 +19,7 @@ describe("sign-in return navigation", () => {
     expect(link).toBe(
       "/login?returnTo=%2Fproducts%2Fhoodie%3Fcurrency%3DEUR%26optionValueIds%3Dlarge%26optionValueIds%3Dblue",
     );
+
     // The login page reads returnTo from its own query string and checks it with safeReturnTo.
     const returnTo = new URL(link, "https://storefront.invalid").searchParams.get("returnTo");
     expect(safeReturnTo(returnTo)).toBe(productPath);

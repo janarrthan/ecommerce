@@ -113,6 +113,7 @@ describe("cart routes", () => {
 
     expect(response.body.cart).toEqual({
       id: null,
+      version: 0,
       currency: "EUR",
       minorUnitDigits: 2,
       itemCount: 0,

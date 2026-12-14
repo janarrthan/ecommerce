@@ -19,6 +19,7 @@ export function StorefrontLayout() {
   // The store configuration gates every storefront page, so it keeps the shared retry policy: a brief network
   // failure is retried twice before the customer sees an error.
   const pricing = usePricing();
+
   const [params, setParams] = useSearchParams();
 
   function handleCurrencyChange(event: ChangeEvent<HTMLSelectElement>) {
@@ -34,6 +35,7 @@ export function StorefrontLayout() {
   const requested = params.get("currency");
   const { currencies, baseCurrency } = pricing.data.pricing;
   const currency = resolveCurrency(requested, currencies, baseCurrency);
+
   // An empty "?currency=" is treated as no request, so it falls back without a notice.
   const fallbackNotice =
     requested && requested !== currency ? `That currency is not enabled. Showing ${currency}.` : null;
